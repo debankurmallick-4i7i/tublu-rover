@@ -1,0 +1,7 @@
+firmware/tublu/secrets.h
+__pycache__/
+build/
+*.bin
+*.elf
+.DS_Store
+.vscode/

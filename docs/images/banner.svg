@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" role="img" aria-label="TUBLU - ESP32 4WD voice controlled rover">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#12304f"/><stop offset=".6" stop-color="#070b14"/></linearGradient>
+    <linearGradient id="ink" x1="0" x2="1"><stop stop-color="#41e8ff"/><stop offset="1" stop-color="#b7ff5a"/></linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#41e8ff" stroke-opacity=".08"/></pattern>
+  </defs>
+  <style>
+    text{font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
+    .ping{fill:none;stroke:#41e8ff;stroke-width:3;stroke-linecap:round;animation:p 1.8s ease-out infinite}
+    .b{animation-delay:.3s}.c{animation-delay:.6s}
+    @keyframes p{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+    @media (prefers-reduced-motion:reduce){.ping{animation:none}}
+  </style>
+  <rect width="1200" height="320" rx="24" fill="url(#bg)"/>
+  <rect width="1200" height="320" rx="24" fill="url(#grid)"/>
+  <text x="72" y="160" font-size="104" font-weight="900" letter-spacing="14" fill="url(#ink)">TUBLU</text>
+  <text x="76" y="208" font-size="25" font-weight="700" letter-spacing="3" fill="#f2f7ff">ESP32 4WD VOICE-CONTROLLED ROVER</text>
+  <text x="76" y="248" font-size="17" letter-spacing="2" fill="#8ba0bd">Wi-Fi control deck · English + বাংলা · Obstacle stop</text>
+  <g transform="translate(830 105)">
+    <rect x="0" y="45" width="180" height="55" rx="14" fill="#101c30" stroke="#41e8ff" stroke-width="2"/>
+    <rect x="45" y="17" width="85" height="28" rx="8" fill="#1d304c" stroke="#8ba0bd"/>
+    <circle cx="38" cy="108" r="29" fill="#070b14" stroke="#8ba0bd" stroke-width="9"/><circle cx="38" cy="108" r="9" fill="#b7ff5a"/>
+    <circle cx="142" cy="108" r="29" fill="#070b14" stroke="#8ba0bd" stroke-width="9"/><circle cx="142" cy="108" r="9" fill="#b7ff5a"/>
+    <circle cx="186" cy="52" r="10" fill="#41e8ff"/>
+    <path class="ping" d="M210 30q18 22 0 44"/><path class="ping b" d="M234 16q30 36 0 72"/><path class="ping c" d="M258 2q42 50 0 100"/>
+  </g>
+</svg>
