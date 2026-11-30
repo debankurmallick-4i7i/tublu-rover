@@ -184,7 +184,7 @@ Certificates of participation received by the author for robotics competitions.
 
 ## 👤 Author
 
-**Debankur Mallick** · CSE, Narula Institute of Technology
+**Debankur Mallick** · CSE, Narula Institute of Technology , 
 **TEAM ROBOGEN RIZZLERS** · CSE, Narula Institute of Technology
 
 ## 📄 License
