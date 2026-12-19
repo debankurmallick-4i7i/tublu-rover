@@ -6,28 +6,38 @@
  *   http://tublu.local    (phone on the same router, if mDNS works)
  *   http://<router IP>    (printed on Serial at 115200 baud)
  *
+ * New code can be uploaded over Wi-Fi (OTA): in the Arduino IDE pick the
+ * "tublu" network port. The first upload must still be done over USB.
+ *
  * Speech recognition runs in the browser, not on the ESP32.
  *
  * Board: ESP32 Dev Module. Arduino-ESP32 core 2.x and 3.x.
+ * Partition scheme must have OTA slots (the default one does).
  */
 
 #include <WiFi.h>
 #include <WebServer.h>
 #include <ESPmDNS.h>
+#include <ArduinoOTA.h>
 
 #include "config.h"
 #include "motors.h"
 #include "sonar.h"
 #include "page.h"     // generated from web/index.html
 
-const char *HOST_NAME = "tublu";  // reachable as http://tublu.local
+#ifndef OTA_PASS
+  #define OTA_PASS "tublu-ota"
+  #warning "OTA_PASS not set in secrets.h - using a default password"
+#endif
+
+const char *HOST_NAME = "tublu";  // http://tublu.local and the OTA port name
 
 WebServer server(80);
 
 Motion motion = STOP;
 int  speedVal = DEFAULT_SPEED;
 bool holding  = false;            // true while a button/key is held
-bool mdnsOn   = false;
+bool netOn    = false;            // mDNS + OTA are running
 unsigned long lastCmd = 0, lastSeen = 0;
 
 struct Command { const char *name; Motion motion; };
@@ -93,22 +103,46 @@ void handleStatus() {
   server.send(200, "application/json", buf);
 }
 
+// ---------------------------------------------------------------- OTA
+void setupOta() {
+  ArduinoOTA.setHostname(HOST_NAME);
+  ArduinoOTA.setPassword(OTA_PASS);
+
+  ArduinoOTA.onStart([]() {
+    motion = STOP;                // never move while the firmware is replaced
+    drive(STOP, 0);
+    Serial.println("OTA: update starting");
+  });
+  ArduinoOTA.onEnd([]() {
+    Serial.println("\nOTA: done, rebooting");
+  });
+  ArduinoOTA.onProgress([](unsigned int done, unsigned int total) {
+    static int lastPct = -1;
+    const int pct = done * 100 / total;
+    if (pct / 10 != lastPct / 10) Serial.printf("OTA: %d%%\n", pct);
+    lastPct = pct;
+  });
+  ArduinoOTA.onError([](ota_error_t err) {
+    drive(STOP, 0);
+    Serial.printf("OTA: error %u\n", (unsigned)err);
+  });
+}
+
 // ---------------------------------------------------------------- network
-// Keeps the .local name alive: starts it once the router is joined,
-// and restarts it after a Wi-Fi drop.
-void updateMdns() {
+// Starts the .local name and OTA once the router is joined, and restarts
+// them after a Wi-Fi drop. ArduinoOTA starts mDNS under HOST_NAME itself.
+void updateNet() {
   const bool online = WiFi.status() == WL_CONNECTED;
-  if (online && !mdnsOn) {
-    if (MDNS.begin(HOST_NAME)) {
-      MDNS.addService("http", "tcp", 80);
-      mdnsOn = true;
-      Serial.print("mDNS         : http://");
-      Serial.print(HOST_NAME);
-      Serial.println(".local");
-    }
-  } else if (!online && mdnsOn) {
-    MDNS.end();
-    mdnsOn = false;
+  if (online && !netOn) {
+    ArduinoOTA.begin();
+    MDNS.addService("http", "tcp", 80);
+    netOn = true;
+    Serial.print("mDNS + OTA   : http://");
+    Serial.print(HOST_NAME);
+    Serial.println(".local");
+  } else if (!online && netOn) {
+    ArduinoOTA.end();
+    netOn = false;
   }
 }
 
@@ -120,10 +154,10 @@ void printNet() {
   if (WiFi.status() == WL_CONNECTED) {
     Serial.print("on router    : http://");
     Serial.println(WiFi.localIP());
-    if (mdnsOn) {
+    if (netOn) {
       Serial.print("name         : http://");
       Serial.print(HOST_NAME);
-      Serial.println(".local");
+      Serial.println(".local   (OTA ready)");
     }
     Serial.print("gateway      : ");
     Serial.print(WiFi.gatewayIP());
@@ -158,7 +192,8 @@ void setup() {
   }
   Serial.println();
 
-  updateMdns();
+  setupOta();
+  updateNet();
   printNet();
 
   server.on("/",       handleRoot);
@@ -169,10 +204,11 @@ void setup() {
 }
 
 void loop() {
+  if (netOn) ArduinoOTA.handle();
   server.handleClient();
   sonarUpdate();
   updateDrive();
-  updateMdns();
+  updateNet();
 
   static unsigned long lastInfo = 0;
   if (millis() - lastInfo > 5000) {
