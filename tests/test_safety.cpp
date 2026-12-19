@@ -47,6 +47,12 @@ int main() {
   fakeEchoFront = 0; fakeEchoRear = 10 * 58; run(300);
   cmd("back"); assert(!moving()); cmd("forward"); assert(moving());
 
+  // one missed echo must not make an obstacle vanish; a real clear takes a few readings
+  cmd("stop"); fakeEchoRear = 0;
+  fakeEchoFront = 10 * 58; run(300); assert(frontBlocked());
+  fakeEchoFront = 0; run(70);  assert(frontBlocked());
+  run(400); assert(!frontBlocked());
+
   server.args.clear(); server.args["v"] = "999"; handleSpeed(); assert(speedVal == 255);
   server.args.clear(); handleSpeed(); assert(speedVal == 255);
   std::puts("firmware safety tests passed");

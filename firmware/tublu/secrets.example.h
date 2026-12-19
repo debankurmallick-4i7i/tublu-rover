@@ -9,4 +9,6 @@
 // The rover's own hotspot (password must be at least 8 characters)
 #define AP_SSID "TUBLU-AP"
 #define AP_PASS "change-me-123"
+
+// Password needed to upload new code over Wi-Fi (OTA)
 #define OTA_PASS "YOUR_OTA_PASSWORD"

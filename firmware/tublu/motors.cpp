@@ -35,8 +35,12 @@ void motorsBegin() {
 }
 
 void drive(Motion m, int speed) {
-  const int slow = speed / 2;
   const int turn = speed > TURN_FLOOR ? speed : TURN_FLOOR;
+
+  // Smooth turns: fast side has a floor, slow side is a fixed ratio of it
+  int fast = speed > SMOOTH_FAST_FLOOR ? speed : SMOOTH_FAST_FLOOR;
+  if (fast > 255) fast = 255;
+  const int slow = fast * SMOOTH_PERCENT / 100;
 
   switch (m) {
     case FWD:   sides(-1, speed, -1, speed); break;
@@ -45,10 +49,10 @@ void drive(Motion m, int speed) {
     case LEFT:  sides( 1, turn,  -1, turn);  break;
     case RIGHT: sides(-1, turn,   1, turn);  break;
     // Smooth turns: same direction, different speeds
-    case SFL:   sides(-1, slow,  -1, speed); break;
-    case SFR:   sides(-1, speed, -1, slow);  break;
-    case SBL:   sides( 1, slow,   1, speed); break;
-    case SBR:   sides( 1, speed,  1, slow);  break;
+    case SFL:   sides(-1, slow,  -1, fast);  break;
+    case SFR:   sides(-1, fast,  -1, slow);  break;
+    case SBL:   sides( 1, slow,   1, fast);  break;
+    case SBR:   sides( 1, fast,   1, slow);  break;
     default:    sides( 0, 0,      0, 0);     break;
   }
 }
