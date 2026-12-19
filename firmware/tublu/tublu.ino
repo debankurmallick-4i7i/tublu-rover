@@ -3,6 +3,7 @@
  *
  * The ESP32 runs its own hotspot and also joins your router:
  *   http://192.168.4.1    (phone connected to the rover's hotspot)
+ *   http://tublu.local    (phone on the same router, if mDNS works)
  *   http://<router IP>    (printed on Serial at 115200 baud)
  *
  * Speech recognition runs in the browser, not on the ESP32.
@@ -12,17 +13,21 @@
 
 #include <WiFi.h>
 #include <WebServer.h>
+#include <ESPmDNS.h>
 
 #include "config.h"
 #include "motors.h"
 #include "sonar.h"
 #include "page.h"     // generated from web/index.html
 
+const char *HOST_NAME = "tublu";  // reachable as http://tublu.local
+
 WebServer server(80);
 
 Motion motion = STOP;
 int  speedVal = DEFAULT_SPEED;
 bool holding  = false;            // true while a button/key is held
+bool mdnsOn   = false;
 unsigned long lastCmd = 0, lastSeen = 0;
 
 struct Command { const char *name; Motion motion; };
@@ -89,6 +94,24 @@ void handleStatus() {
 }
 
 // ---------------------------------------------------------------- network
+// Keeps the .local name alive: starts it once the router is joined,
+// and restarts it after a Wi-Fi drop.
+void updateMdns() {
+  const bool online = WiFi.status() == WL_CONNECTED;
+  if (online && !mdnsOn) {
+    if (MDNS.begin(HOST_NAME)) {
+      MDNS.addService("http", "tcp", 80);
+      mdnsOn = true;
+      Serial.print("mDNS         : http://");
+      Serial.print(HOST_NAME);
+      Serial.println(".local");
+    }
+  } else if (!online && mdnsOn) {
+    MDNS.end();
+    mdnsOn = false;
+  }
+}
+
 void printNet() {
   Serial.println("--------------------------------------------");
   Serial.print("hotspot      : http://");
@@ -97,6 +120,11 @@ void printNet() {
   if (WiFi.status() == WL_CONNECTED) {
     Serial.print("on router    : http://");
     Serial.println(WiFi.localIP());
+    if (mdnsOn) {
+      Serial.print("name         : http://");
+      Serial.print(HOST_NAME);
+      Serial.println(".local");
+    }
     Serial.print("gateway      : ");
     Serial.print(WiFi.gatewayIP());
     Serial.print("   signal ");
@@ -116,6 +144,7 @@ void setup() {
   sonarBegin();
 
   WiFi.mode(WIFI_AP_STA);
+  WiFi.setHostname(HOST_NAME);    // name shown in the router's device list
   WiFi.softAP(AP_SSID, AP_PASS);
   WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASS);
@@ -128,6 +157,8 @@ void setup() {
     Serial.print('.');
   }
   Serial.println();
+
+  updateMdns();
   printNet();
 
   server.on("/",       handleRoot);
@@ -141,6 +172,7 @@ void loop() {
   server.handleClient();
   sonarUpdate();
   updateDrive();
+  updateMdns();
 
   static unsigned long lastInfo = 0;
   if (millis() - lastInfo > 5000) {
